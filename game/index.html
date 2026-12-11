@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — ASCII Roguelike of Nine Regions</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b0f14; color: #d8e2ec; font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
+  #wrap { width: 1280px; height: 720px; margin: 0 auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+  #main { display: flex; gap: 14px; height: 632px; flex: none; min-height: 0; }
+  #left { display: flex; flex-direction: column; gap: 6px; width: 734px; flex: none; min-width: 0; }
+  #map { background: #101820; border: 2px solid #2c4258; border-radius: 8px; padding: 8px 10px; line-height: 1; }
+  .map-row { display: flex; }
+  .cell { flex: 0 0 23px; width: 23px; height: 21px; font-size: 18px; font-weight: 700; text-align: center; line-height: 21px; cursor: pointer; }
+  .marked { background: #7a1622; border-radius: 3px; box-shadow: inset 0 0 0 2px #ff5468; }
+  .g-player { color: #ffe45e; text-shadow: 0 0 8px #ffe45e; }
+  .g-rock { color: #54687c; } .g-peak { color: #9db8d2; } .g-pine { color: #3fae5a; }
+  .g-brush { color: #7a9a4d; } .g-high { color: #e8c96a; } .g-scree { color: #a08b6d; }
+  .g-ice { color: #a8dcff; } .g-water { color: #3d8bfd; } .g-chasm { color: #ff8c42; }
+  .g-icefall { color: #e6f6ff; background: #1d4e6b; border-radius: 3px; }
+  .g-ember { color: #ff6b35; } .g-rockfall { color: #c97b4a; } .g-exit { color: #57e6a9; }
+  .g-home { color: #57e6a9; } .g-quest { color: #ffd700; text-shadow: 0 0 8px #ffd700; }
+  .g-foe { color: #ff5468; } .g-wraith { color: #c792ff; } .g-beast { color: #ff2e4d; font-size: 22px; }
+  .g-gear { color: #ffd166; } .g-food { color: #8be04e; } .g-ground { color: #33475e; }
+  #legend { font-size: 13px; color: #93a9bd; }
+  #legend b { color: #d8e2ec; }
+  #log { flex: none; background: #0e141c; border: 1px solid #22364a; border-radius: 8px; padding: 6px 10px; font-size: 13.5px; line-height: 1.32; height: 90px; overflow: hidden; color: #b9cbdd; }
+  #hud { flex: 1; min-width: 0; min-height: 0; background: #101820; border: 2px solid #2c4258; border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.3; overflow: hidden; }
+  .hud-title { font-size: 18px; white-space: nowrap; font-weight: 800; letter-spacing: 1px; color: #ffe45e; }
+  .hud-sub { color: #93a9bd; font-size: 13.5px; }
+  .phase-return { color: #ff8c42; font-weight: 800; } .phase-won { color: #57e6a9; font-weight: 800; } .phase-dead { color: #ff5468; font-weight: 800; }
+  .hud-region { font-size: 15px; white-space: nowrap; font-weight: 800; margin-top: 3px; }
+  .gate { color: #ffb35e; font-size: 13px; }
+  .minimap { display: grid; grid-template-columns: repeat(3, 46px); gap: 3px; margin: 4px 0; float: right; }
+  .mini { background: #182635; border: 1px solid #2c4258; border-radius: 4px; text-align: center; font-size: 14px; padding: 1px 0; color: #93a9bd; }
+  .mini-here { background: #ffe45e; color: #111; font-weight: 800; }
+  .mini-quest { border-color: #ffd700; color: #ffd700; }
+  .quest { background: #1a2a1a; border-left: 4px solid #57e6a9; padding: 4px 8px; margin: 4px 0 3px; font-weight: 700; }
+  .quest span { font-weight: 400; color: #cfe8d8; }
+  .clue { background: #241d0d; border-left: 4px solid #ffd166; padding: 4px 8px; color: #ffe1a1; }
+  .vitals { margin: 4px 0 1px; } .hp { color: #57e6a9; letter-spacing: -2px; }
+  .gear-head, .enc-head2 { margin-top: 5px; font-weight: 800; color: #ffd166; letter-spacing: .5px; }
+  .enc-head2 { color: #ff8fa3; }
+  .gear-row { color: #d8e2ec; } .gear-row b { color: #ffd166; }
+  .gear-none, .enc-none { color: #93a9bd; }
+  .enc-head { font-size: 15.5px; } .intent { color: #ff5468; font-weight: 800; } .intent-hidden { color: #c792ff; font-weight: 800; }
+  .opt { margin: 2px 0 2px 2px; }
+  kbd { background: #22364a; border: 1px solid #3d5a78; border-bottom-width: 3px; border-radius: 4px; padding: 0 6px; font-family: inherit; font-weight: 800; color: #ffe45e; }
+  #controls { flex: none; height: 56px; overflow: hidden; line-height: 1.45; font-size: 13px; color: #b9cbdd; background: #0e141c; border: 1px solid #22364a; border-radius: 8px; padding: 6px 10px; }
+  #credits { flex: none; font-size: 12.5px; color: #71869b; text-align: center; }
+  .outcome { position: fixed; left: 50%; top: 46%; transform: translate(-50%,-50%); width: 760px; padding: 22px 30px; border-radius: 12px; text-align: center; font-size: 17px; line-height: 1.5; z-index: 5; }
+  .outcome-won { background: rgba(10,38,24,.96); border: 3px solid #57e6a9; }
+  .outcome-dead { background: rgba(42,10,16,.96); border: 3px solid #ff5468; }
+  .outcome-title { font-size: 30px; font-weight: 800; letter-spacing: 1px; }
+  .outcome-stats { color: #b9cbdd; font-size: 15px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="main">
+    <div id="left">
+      <div id="map" aria-label="ASCII map of the current region"></div>
+      <div id="legend"></div>
+      <div id="log" role="status" aria-live="polite"></div>
+    </div>
+    <div id="hud"></div>
+  </div>
+  <div id="controls"><b>Controls:</b> <kbd>←↑↓→</kbd>/<kbd>WASD</kbd> move a turn (bump=strike) · <kbd>F</kbd> strike · <kbd>T</kbd> stone-stun · <kbd>G</kbd> shove · <kbd>B</kbd> bait · <kbd>1</kbd> flare · <kbd>2</kbd> salt · <kbd>E</kbd> eat · <kbd>.</kbd> brace · mouse click step/inspect · <kbd>R</kbd>/<kbd>N</kbd> restart · ?seed=123 · <i>Credits: original ASCII glyphs by the author — no itch.io pack, no library, offline.</i></div>
+</div>
+<div id="outcome"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
